@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>OnePilot Hub Pro | Standalone Version</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: #f0f3f8; display: flex; height: 100vh; overflow: hidden; }
+
+        .sidebar { width: 260px; background: #fff; border-right: 1px solid #eee; padding: 25px 15px; flex-shrink: 0; overflow-y: auto; }
+        .logo { font-size: 22px; font-weight: 800; color: #5352ed; text-align: center; margin-bottom: 30px; }
+        .nav-item { padding: 12px 15px; border-radius: 12px; color: #64748b; cursor: pointer; margin-bottom: 5px; font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 12px; transition: 0.3s; }
+        .nav-item:hover, .nav-item.active { background: #f5f3ff; color: #5352ed; }
+
+        .main-content { flex: 1; padding: 40px; overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; }
+        .search-area { width: 100%; max-width: 600px; position: relative; margin-bottom: 40px; }
+        .search-box { width: 100%; padding: 15px 60px; border-radius: 50px; border: 1px solid #e2e8f0; outline: none; font-size: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
+        .search-area i { position: absolute; left: 20px; top: 18px; color: #5352ed; font-size: 20px; }
+
+        .grid { display: grid; grid-template-columns: repeat(3, 220px); gap: 25px; width: 100%; }
+
+        .card { background: #fff; width: 220px; height: 340px; border-radius: 16px; transition: all 0.3s ease; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.02); cursor: pointer; border: 1px solid #f0f0f0; }
+        .card:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 20px 40px rgba(0,0,0,0.12); border-color: #5352ed; }
+        .img-box { height: 190px; background: #f8f9ff; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .img-box img { max-width: 100%; max-height: 100%; transition: 0.3s; }
+        .card:hover img { transform: scale(1.05); }
+        .text-box { padding: 15px; text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center; }
+        .text-box h3 { font-size: 14px; font-weight: 700; color: #2f3542; }
+        .card-btn { background: linear-gradient(45deg,#5c5cff,#7a7aff); color: white; text-align: center; padding: 12px 0; font-size: 13px; font-weight: 600; }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 1000000; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+        .modal-box { background: #fff; padding: 40px; border-radius: 30px; width: 480px; box-shadow: 0 25px 70px rgba(0,0,0,0.2); text-align: center; animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal-box i.main-icon { font-size: 55px; color: #5352ed; margin-bottom: 20px; background: #f5f3ff; padding: 25px; border-radius: 50%; }
+        .modal-box h2 { font-size: 22px; color: #1a1a1a; margin-bottom: 10px; font-weight: 700; }
+        .modal-box p { color: #666; margin-bottom: 25px; font-size: 14px; word-wrap: break-word; overflow-wrap: break-word; }
+        .modal-box input, .modal-box textarea { width: 100%; padding: 14px; border-radius: 12px; border: 2px solid #eef2ff; margin-bottom: 20px; outline: none; font-family: 'Poppins', sans-serif; }
+        .modal-box textarea { min-height: 100px; resize: vertical; }
+        .action-btn { width: 100%; padding: 16px; border-radius: 15px; border: none; background: #5352ed; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.3s; }
+        .action-btn:hover { background: #3e3dbb; transform: scale(1.02); }
+        .close-link { display: block; margin-top: 15px; color: #94a3b8; cursor: pointer; font-size: 14px; }
+
+        #loadingOverlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.95); z-index: 9999999; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(10px); }
+        .pure-css-loader { width: 80px; height: 80px; border: 8px solid #f3f3f3; border-top: 8px solid #5352ed; border-radius: 50%; animation: spin 1.2s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        #viewer { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f0f3f8; z-index: 10000; padding: 20px; }
+        #viewer iframe { width: 100%; height: calc(100% - 60px); border: none; border-radius: 20px; background: #fff; }
+        .back-btn { padding: 10px 20px; background: #5352ed; color: white; border: none; border-radius: 10px; cursor: pointer; margin-bottom: 15px; font-weight: 700; }
+        
+        .badge { background: #ef4444; color: white; padding: 2px 8px; border-radius: 12px; font-size: 10px; margin-left: 5px; }
+    </style>
+</head>
+<body>
+
+    <div id="loadingOverlay">
+        <div class="pure-css-loader"></div>
+        <h2 style="margin-top:25px; color:#5352ed; font-weight:700;">Please wait a moment...</h2>
+        <p style="color:#666; font-size:15px; margin-top:5px;">Your request is being processed</p>
+    </div>
+
+    <div id="mughalModal" class="modal-overlay">
+        <div class="modal-box">
+            <i id="modalIcon" class="fa-solid fa-file-export main-icon"></i>
+            <h2 id="modalTitle">Tool Ready</h2>
+            <p id="modalDesc">Ready to process your request.</p>
+            <div id="inputSpace"></div>
+            <button class="action-btn" id="modalBtn">Proceed</button>
+            <span class="close-link" onclick="closeMughalModal()">Cancel</span>
+        </div>
+    </div>
+
+    <div id="resultModal" class="modal-overlay">
+        <div class="modal-box">
+            <i class="fa-solid fa-circle-check main-icon" style="color: #22c55e; background: #f0fdf4;"></i>
+            <h2>Process Completed</h2>
+            <p id="resultMsg">Operation was successful!</p>
+            <button class="action-btn" style="background: #22c55e;" onclick="closeResultModal()">Great, Thank You!</button>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="logo">OnePilot Hub</div>
+        <div class="nav-item active" onclick="setTab('popular', this)"><i class="fa-solid fa-star"></i> Popular Tools</div>
+        <div class="nav-item" onclick="setTab('pdf', this)"><i class="fa-solid fa-file-pdf"></i> PDF Tools</div>
+        <div class="nav-item" onclick="setTab('image', this)"><i class="fa-solid fa-image"></i> Image Tools</div>
+        <div class="nav-item" onclick="setTab('utility', this)"><i class="fa-solid fa-wrench"></i> Utility Tools</div>
+        <div class="nav-item" onclick="setTab('ai', this)"><i class="fa-solid fa-robot"></i> AI Writing</div>
+        <div class="nav-item" onclick="setTab('social', this)"><i class="fa-brands fa-whatsapp"></i> WhatsApp</div>
+       
+        <div class="nav-item" onclick="setTab('about', this)"><i class="fa-solid fa-info-circle"></i> About Us</div>
+    </div>
+
+    <div class="main-content">
+        <div class="search-area">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchInp" class="search-box" placeholder="Universal Search..." onkeyup="handleSearch(event)">
+        </div>
+        
+        <h2 id="catTitle" style="margin-bottom:30px; color:#2f3542;">Popular Tools</h2>
+        <div class="grid" id="box"></div>
+    </div>
+
+    <div id="viewer">
+        <button class="back-btn" onclick="closeViewer()">← Back</button>
+        <iframe id="vFrame" src=""></iframe>
+    </div>
+
+    <script>
+        // ============================================
+        // WINDOWS SETTINGS CARDS
+        // ============================================
+        const windowsSettings = [
+            { name: 'Control Panel', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/11370/11370128.png', link: 'control' },
+            { name: 'Mouse Settings', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/653/653271.png', link: 'main.cpl' },
+            { name: 'Uninstall Apps', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/6266/6266514.png', link: 'appwiz.cpl' },
+            { name: 'Command Prompt', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/17693/17693164.png', link: 'cmd' },
+            { name: 'Calculator', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/2374/2374370.png', link: 'calc' },
+            { name: 'Keyboard Settings', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/4154/4154727.png', link: 'control keyboard' },
+            { name: 'Notepad', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/2272/2272423.png', link: 'notepad' },
+            { name: 'System Information', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/1865/1865273.png', link: 'msinfo32' },
+            { name: 'Task Manager', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/3082/3082827.png', link: 'taskmgr' },
+            { name: 'On-Screen Keyboard', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/13025/13025989.png', link: 'osk' },
+            { name: 'Network Settings', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/19005/19005694.png', link: 'ms-settings:network' },
+            { name: 'Firewall', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/9578/9578846.png', link: 'wf.msc' },
+            { name: 'Device Manager', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/4622/4622035.png', link: 'devmgmt.msc' },
+            { name: 'Registry Editor', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/10583/10583119.png', link: 'regedit' },
+            { name: 'Date and Time', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/10691/10691802.png', link: 'timedate.cpl' },
+            { name: 'Internet Properties', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/929/929464.png', link: 'inetcpl.cpl' },
+            { name: 'Sound Settings', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/2058/2058142.png', link: 'mmsys.cpl' },
+            { name: 'Power Options', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/3686/3686918.png', link: 'powercfg.cpl' },
+            { name: 'Network Connections', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/4207/4207024.png', link: 'ncpa.cpl' },
+            { name: 'System Properties', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/17990/17990681.png', link: 'sysdm.cpl' },
+            { name: 'Local Users', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/8385/8385918.png', link: 'lusrmgr.msc' },
+            { name: 'Computer Management', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/6024/6024190.png', link: 'compmgmt.msc' },
+            { name: 'Resource Monitor', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/6811/6811394.png', link: 'resmon' },
+            { name: 'Display Settings', cat: 'windows', img: 'https://cdn-icons-png.flaticon.com/128/8727/8727955.png', link: 'desk.cpl' }
+        ];
+
+        // ============================================
+        // COMPLETE TOOLS LIST
+        // ============================================
+        const allTools = [
+            // Popular Tools
+            { name: 'Age Calculator', cat: 'popular', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQcu_DXzKck3WO44OkxJgnWxXonfzAyKMgh0Q&s', link: 'https://microsoftacademy.github.io/One-Pilot-Age-Analytics/' },
+            { name: 'Blur Image', cat: 'utility', img: 'https://cdn-icons-png.flaticon.com/512/7556/7556061.png', link: 'https://microsoftacademy.github.io/One-Pilot-Blur-Image/' },
+            { name: 'Number to Words', cat: 'utility', img: 'https://cdn-icons-png.flaticon.com/256/5238/5238462.png', link: 'https://microsoftacademy.github.io/Number-to-Word/' },        
+            { name: 'QR Generator', cat: 'popular', img: 'https://cdn-icons-png.flaticon.com/128/14021/14021409.png', link: 'https://onepilottools-developer.github.io/QR-Code-Generator/' },
+            { name: 'Merge PDF', cat: 'popular', img: 'https://cdn-icons-png.flaticon.com/128/16064/16064382.png', link: 'https://onepilottools-developer.github.io/Merge-PDF/' },
+            { name: 'PDF Compressor', cat: 'popular', img: 'https://pdfsass.com/admin/uploads/67e11d30c7819-PDFOptim5_icon.png', link: 'https://onepilottools-developer.github.io/My-PDF-Compressor/' },
+            { name: 'PDF to Image', cat: 'popular', img: 'https://pdf.net/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fpdf-to-jpg-2.ea49d711.png&w=400&q=75', link: 'https://microsoftacademy.github.io/One-Pilot-PDF-to-Image-Pro-Level/' },
+            { name: 'Image to PDF', cat: 'popular', img: 'https://pdf.net/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fjpg-to-pdf-2.a76ce594.png&w=400&q=75', link: 'https://onepilottools-developer.github.io/Image-to-PDF/' },
+            { name: 'Image Compressor', cat: 'popular', img: 'https://play-lh.googleusercontent.com/S2MQ9wPwcaop4lMF2tEo8-DRdTVDjmush-RW3mqmeNBZLGbaplS09bwOag35l-sb3o0', link: 'https://onepilottools-developer.github.io/Pro-Image-Compressor/' },  
+            { name: 'Fancy Name Generator', cat: 'utility', img: 'https://png.pngtree.com/png-vector/20250109/ourmid/pngtree-an-elegant-decorative-illustration-the-word-welcome-in-a-bold-and-png-image_15109443.png', link: 'https://microsoftacademy.github.io/Fancy-Name-Generator/' },    
+            
+            // PDF Tools
+            { name: 'PDF Page Number', cat: 'popular', img: 'https://cdn-icons-png.flaticon.com/128/16168/16168415.png', link: 'https://onepilottools-developer.github.io/Pro-PDF-Page-Number/' },
+            { name: 'Delete PDF Pages', cat: 'pdf', img: 'https://play-lh.googleusercontent.com/RzNEhm9PqRO-QUxR7LH9M-Im4O2ELWWFkzLnG4TTNMgz18iNTIxBcPRuu9nto_odDQ=w240-h480-rw', link: 'https://onepilottools-developer.github.io/PDF-Page-Delete-/' },
+            { name: 'PDF Splitter', cat: 'pdf', img: 'https://lh3.googleusercontent.com/proxy/azXsH6h2Nk8jb4guIn7yR6ajTSdG5Qo_J3gIhlky0jWi9Ha-jPbjH2hTuuRVTwZyafvfjVlN3sSEad4mTRpzU4jGAWP5ozbkbfy62OgVgK2kYnBDmw', link: 'https://microsoftacademy.github.io/Split-PDF/' },
+            { name: 'PDF Watermark', cat: 'pdf', img: 'https://www.amazing-share.com/images/free-pdf-watermark-creator/icon.png', link: 'https://microsoftacademy.github.io/PDF-Watermark/' },
+            { name: 'PDF Cropper', cat: 'pdf', img: 'https://cdn.aptoide.com/imgs/4/5/3/453e0c1410049b5531451a64e78bb2ad_icon.png', link: 'https://microsoftacademy.github.io/PDF-Cropper/' }, 
+            { name: 'PDF Studio', cat: 'pdf', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTZDBwxP4PtSj2Xcv9tbKSOlaTZhUWhZAykpQ&s', link: 'https://microsoftacademy.github.io/PDF-Studio/' },
+            { name: 'PDF Page Counter', cat: 'pdf', img: 'https://s.softdeluxe.com/icons/png/128/1398/1398668.png', link: 'https://onepilottools-developer.github.io/PDF-Page-Counter/' },    
+            { name: 'Rearrange PDF Pages', cat: 'pdf', img: 'https://cdn-icons-png.flaticon.com/512/3580/3580370.png', link: 'https://microsoftacademy.github.io/Rearrange-PDF-Pages/' },
+            { name: 'Grayscale PDF', cat: 'pdf', img: 'https://static.vecteezy.com/system/resources/thumbnails/052/656/899/small/black-and-white-parrot-illustration-png.png', link: 'https://onepilottools-developer.github.io/Grayscale-PDF/' },
+            
+            
+            
+            // Image Tools
+            { name: '30 Photos on A4', cat: 'image', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfTI84Gid67xpikzk-aDeTfx_IoHDsmPl1HQ&s', link: 'https://microsoftacademy.github.io/One-Pilot-Pro-Level-30-Photos/' },
+            { name: '6 Photos 4*6', cat: 'image', img: 'https://onepilottools.com/wp-content/uploads/2026/01/crop-1.jpg', link: 'https://microsoftacademy.github.io/One-Pilot-6-Passport-Photos/' },
+            { name: '8 Photos 4*6', cat: 'image', img: 'https://i.pinimg.com/736x/1d/93/b6/1d93b67e77389cfbb3d65f0726875ad9.jpg', link: 'https://microsoftacademy.github.io/One-Pilot-8-Passport-Photos-on-4-6-Sheet/' },
+            { name: 'Image Cropper', cat: 'image', img: 'https://cropper.madza.dev/scissors.png', link: 'https://onepilottools-developer.github.io/Pro-Image-Cropper/' },
+            { name: 'Image to Sketch', cat: 'image', img: 'https://png.pngtree.com/png-clipart/20241111/original/pngtree-pencil-sketch-drawing-of-a-cute-cat-animal-isolated-on-transparent-png-image_16895725.png', link: 'https://onepilottools-developer.github.io/Pro-Image-to-Sketch/' },
+            { name: 'Image Transparency', cat: 'image', img: 'https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQ5121Ie66lDcKgA4tFvbP0en1ClKDez7bxEOMNvnK4qpBd5PaS', link: 'https://microsoftacademy.github.io/Image-Transparency/' }, 
+           
+            { name: 'Image Converter', cat: 'image', img: 'https://cdn-icons-png.flaticon.com/128/13434/13434909.png', link: 'https://onepilottools-developer.github.io/Pro-Image-converter/' },
+            { name: 'Grayscale Image', cat: 'image', img: 'https://cdn-icons-png.flaticon.com/128/10097/10097500.png', link: 'https://microsoftacademy.github.io/Grayscale-Image/' },
+            { name: 'Image Round Corner', cat: 'image', img: 'https://cdn-icons-png.flaticon.com/128/1014/1014817.png', link: 'https://microsoftacademy.github.io/Image-Round-Corner/' },
+            { name: 'Watermark Photos', cat: 'image', img: 'https://cdn-icons-png.flaticon.com/128/12709/12709451.png', link: 'https://microsoftacademy.github.io/Text-on-Image/' },
+            { name: 'Image Filter Studio', cat: 'image', img: 'https://d1nhio0ox7pgb.cloudfront.net/_img/v_collection_png/512x512/shadow/photographic_filters.png', link: 'https://microsoftacademy.github.io/My-Filter-Studio/' },
+          { name: 'Rotate Image', cat: 'image', img: 'https://cdn-icons-png.flaticon.com/512/6815/6815945.png', link: 'https://microsoftacademy.github.io/Rotate-Image/' },  
+          
+          
+          
+          
+          
+          
+          
+            
+            // Utility Tools
+            { name: 'Bulk File Renamer', cat: 'utility', img: 'https://www.freeiconspng.com/uploads/wonderful-pdf-icon-logo-6.png', link: 'https://onepilottools-developer.github.io/Pro-and-Advanced-Bulk-File-Renamer/' },
+            { name: 'JPG to PNG', cat: 'utility', img: 'https://cdn-icons-png.flaticon.com/128/13434/13434934.png', link: 'https://microsoftacademy.github.io/JPG-to-PNG/' },
+            { name: 'PNG to JPG', cat: 'utility', img: 'https://cdn-icons-png.flaticon.com/128/15201/15201339.png', link: 'https://microsoftacademy.github.io/Png-to-JPG/#' },
+            { name: 'Image Resizer', cat: 'popular', img: 'https://store-images.s-microsoft.com/image/apps.38202.13565312217092730.6bd81ec1-1cab-4feb-8d0e-f532f9713e34.1ada795a-5c3d-4e87-a813-0c51e0b8dbf5?h=210', link: 'https://microsoftacademy.github.io/One-Pilot-Image-Converter/' },
+         
+ { name: 'NIC', cat: 'utility', img: 'https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcT7LTGZ25hFGdM-pkK-6dg3zwyrar5ZS_Xhu1J9CK16wQNLkjYx', link: 'https://microsoftacademy.github.io/WhatsApp-NIC-Front-Back-/' },          
+    { name: 'Job Studio', cat: 'utility', img: 'https://www.freepnglogos.com/uploads/camera-logo-png/camera-logo-download-clipart-24.png', link: 'https://microsoftacademy.github.io/Job-Studio/' },       
+          
+         { name: 'Loan Calculator', cat: 'utility', img: 'https://static.vecteezy.com/system/resources/thumbnails/058/487/394/small/3d-modern-calculator-with-percentage-sign-icon-png.png', link: 'https://microsoftacademy.github.io/EMI-Loan-Calculator-PKR-/' },         
+          
+          
+          
+          
+          
+          
+          
+          
+
+            // AI Tools
+            { name: 'CV Points Generator', cat: 'ai', img: 'https://cdn-icons-png.freepik.com/512/11528/11528303.png', link: 'https://microsoftacademy.github.io/CV-Points-Generator/' },
+            { name: 'Experience Generator', cat: 'ai', img: 'https://i0.wp.com/experiencearchit3cts.com/wp-content/uploads/2024/09/recommend.png?resize=512,512&ssl=1', link: 'https://microsoftacademy.github.io/Experience-Generator/' },
+            { name: 'Book Cover Downloader', cat: 'ai', img: 'https://cdn-icons-png.flaticon.com/512/11462/11462534.png', link: 'https://microsoftacademy.github.io/Book-Cover-Downloader/' },
+            
+            // Social Tools
+            { name: 'Customer Connect', cat: 'social', img: 'https://cdn-icons-png.flaticon.com/128/3536/3536445.png', link: 'https://microsoftacademy.github.io/Customer-Connect/' },
+            { name: 'WhatsApp QR Code', cat: 'social', img: 'https://downloadr2.apkmirror.com/wp-content/uploads/2018/03/5ab00b70e3906.png', link: 'https://microsoftacademy.github.io/WhatsApp-QR-Code-Generator/' },  
+            { name: 'WhatsApp Editor', cat: 'social', img: 'https://cdn-icons-png.flaticon.com/128/2504/2504957.png', link: 'https://microsoftacademy.github.io/WhatsApp-Pro-Editor/' },  
+            
+            // About Us
+            { name: 'Developer Portfolio', cat: 'about', img: 'https://cdn-icons-png.freepik.com/256/16382/16382301.png?semt=ais_white_label', link: 'https://microsoftacademy.github.io/About-One-Pilot/' },
+            { name: 'Our Mission', cat: 'about', img: 'https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcS--F7H3rl2fgGwhVvJmU7lPyx_QS74equb-9tPC4Rmg3rOTAKy', link: 'https://onepilottools-developer.github.io/Our-Mission/' },
+            { name: 'Contact Us', cat: 'about', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQi1OcRoXEuuCxuaSd9GPC9heMmAl59lXTwvDZqTYOrhmdVR1Ea', link: 'https://onepilottools-developer.github.io/Contact-Us/' }
+        ];
+
+        // Windows Settings ko add karo
+        windowsSettings.forEach(setting => allTools.push(setting));
+
+        let tab = 'popular';
+
+        function openMughalModal(title, desc, icon, isInput, callback) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalDesc').innerText = desc;
+            document.getElementById('modalIcon').className = "fa-solid " + icon + " main-icon";
+            document.getElementById('inputSpace').innerHTML = isInput ? '<input type="text" id="mInp" placeholder="Enter details here...">' : '';
+            document.getElementById('mughalModal').style.display = 'flex';
+            document.getElementById('modalBtn').onclick = () => { closeMughalModal(); callback(isInput ? document.getElementById('mInp').value : true); };
+        }
+        
+        function closeMughalModal() { 
+            document.getElementById('mughalModal').style.display = 'none'; 
+        }
+        
+        function showResult(msg) { 
+            document.getElementById('resultMsg').innerHTML = msg; 
+            document.getElementById('resultModal').style.display = 'flex'; 
+        }
+        
+        function closeResultModal() { 
+            document.getElementById('resultModal').style.display = 'none'; 
+        }
+        
+        function showLoading() { 
+            document.getElementById('loadingOverlay').style.display = 'flex'; 
+        }
+        
+        function hideLoading() { 
+            document.getElementById('loadingOverlay').style.display = 'none'; 
+        }
+
+        function render(filter = "") {
+            const grid = document.getElementById('box'); 
+            grid.innerHTML = '';
+            
+            let filtered;
+            if (filter !== "") {
+                filtered = allTools.filter(t => t.name.toLowerCase().includes(filter.toLowerCase()));
+                document.getElementById('catTitle').innerText = "Search Results";
+            } else {
+                filtered = allTools.filter(t => t.cat === tab);
+                document.getElementById('catTitle').innerText = document.querySelector('.nav-item.active').innerText;
+            }
+            
+            filtered.forEach(t => {
+                grid.innerHTML += `<div class="card" onclick="smartOpen('${t.link}')"><div class="img-box"><img src="${t.img}"></div><div class="text-box"><h3>${t.name}</h3></div><div class="card-btn">Open Tool</div></div>`;
+            });
+        }
+
+        function smartOpen(url) {
+            // Windows commands ke liye
+            const windowsCommands = [
+                'control', 'main.cpl', 'appwiz.cpl', 'cmd', 'calc', 'control keyboard',
+                'notepad', 'msinfo32', 'taskmgr', 'osk', 'ms-settings:network', 'wf.msc',
+                'devmgmt.msc', 'regedit', 'timedate.cpl', 'inetcpl.cpl', 'mmsys.cpl',
+                'powercfg.cpl', 'ncpa.cpl', 'sysdm.cpl', 'lusrmgr.msc', 'compmgmt.msc',
+                'resmon', 'desk.cpl'
+            ];
+            
+            if (windowsCommands.includes(url)) {
+                // Windows command ko run karne ke liye special protocol
+                showResult(`<h3>🔧 Windows Setting</h3><p>Yeh command run karein: <b>${url}</b><br>Run (Win+R) mein paste karein.</p>`);
+                return;
+            }
+            
+            if (url.startsWith("http")) {
+                // Web tools - iframe mein open karo
+                document.getElementById('viewer').style.display = 'block';
+                document.getElementById('vFrame').src = url;
+                return;
+            }
+            
+            // Agar koi special tool ho (jiska modal chahiye)
+            if (url === 'bulk_downloader') {
+                openMughalModal(
+                    "📸 Bulk Image Downloader", 
+                    "Website URL paste karein (jaise: https://example.com):", 
+                    "fa-cloud-arrow-down", 
+                    true, 
+                    async (websiteUrl) => {
+                        if(!websiteUrl) {
+                            showResult("<h3 style='color:red;'>❌ URL to dalo bhai!</h3>");
+                            return;
+                        }
+                        window.open(`https://bulkimage.com/?url=${encodeURIComponent(websiteUrl)}`, '_blank');
+                        showResult("<h3 style='color:green;'>✅ Bulk downloader opened!</h3>");
+                    }
+                );
+                return;
+            }
+            
+            if (url === 'folder_organizer') {
+                openMughalModal(
+                    "Folder Organizer", 
+                    "Organize messy downloads/folders into categories.", 
+                    "fa-folder-tree", 
+                    false, 
+                    async () => {
+                        window.open('https://www.niftyfolders.com/', '_blank');
+                        showResult("<h3 style='color:green;'>✅ Folder organizer opened!</h3>");
+                    }
+                );
+                return;
+            }
+            
+            // Default: URL open karo
+            if (url) {
+                window.open(url, '_blank');
+            } else {
+                showResult("<h3 style='color:orange;'>⚠️ Tool not available</h3>");
+            }
+        }
+
+        function closeViewer() { 
+            document.getElementById('viewer').style.display = 'none'; 
+            document.getElementById('vFrame').src = ''; 
+        }
+        
+        function handleSearch(e) { 
+            let v = e.target.value; 
+            if (v === "") { 
+                setTab('popular', document.querySelector('.nav-item')); 
+                return; 
+            }
+            render(v);
+            if (e.key === 'Enter' && v !== '') { 
+                let f = allTools.find(i => i.name.toLowerCase().includes(v.toLowerCase())); 
+                if (f) smartOpen(f.link); 
+            }
+        }
+        
+        function setTab(c, e) { 
+            tab = c; 
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active')); 
+            e.classList.add('active'); 
+            render(); 
+        }
+        
+        window.onload = () => render();
+    </script>
+</body>
+</html>
